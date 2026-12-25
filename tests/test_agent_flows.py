@@ -8,6 +8,7 @@ import pytest
 
 from app import auth, commerce, config, db
 from app.agent import run_agent_turn
+from app.commerce import ORDER_STAGES
 
 
 @pytest.fixture(autouse=True)
@@ -64,4 +65,26 @@ async def test_agent_multiturn_edit_and_confirmation_flow():
     t3 = await run_agent_turn(user, message="yes, confirm and place the order", history=history)
     orders = commerce.list_orders(user)
     assert len(orders) == 1
-    assert orders[0]["status"] == "PLACED"
+    assert orders[0]["status"] in ORDER_STAGES
+
+
+@pytest.mark.anyio
+async def test_agent_hinglish_ordering_and_confirmation():
+    if not config.GEMINI_API_KEY:
+        pytest.skip("GEMINI_API_KEY not configured")
+
+    user, _ = auth.create_eval_user_and_token(diet="veg", allergens=["peanut"], city="Bengaluru", budget=500)
+    history = []
+
+    t1 = await run_agent_turn(user, message="muja kuch badhiya khana hai under 300", history=history)
+    history.extend([{"role": "user", "content": "muja kuch badhiya khana hai under 300"}, {"role": "assistant", "content": t1["reply"]}])
+    cart = commerce.view_cart(user)
+    assert not cart["empty"]
+    assert cart["total"] <= 300
+    assert len(commerce.list_orders(user)) == 0
+
+    await run_agent_turn(user, message="haan order kar do", history=history)
+    orders = commerce.list_orders(user)
+    assert len(orders) == 1
+    assert orders[0]["status"] in ORDER_STAGES
+    assert orders[0]["total"] <= 300

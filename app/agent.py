@@ -30,11 +30,11 @@ _OUTPUT_USD_PER_M = 2.50
 
 _AFFIRMATIVE_RE = re.compile(
     r"(?i)^\s*(yes|yep|yeah|yup|confirm|confirmed|place\s*(the\s*)?order|go\s*ahead|proceed|ok|okay|"
-    r"sure|do\s*it|order\s*(it|now)|book\s*it|haan|ha|ji|kar\s*do|kardo|theek\s*hai|chalega|"
-    r"yes\s*,?\s*(place|confirm|proceed|order).*)\s*[!.]*\s*$"
+    r"sure|do\s*it|order\s*(it|now)|book\s*it|haan|haa|ha|hanji|haan\s*ji|ji|kar\s*do|kardo|bhej\s*do|manga\s*do|"
+    r"theek\s*hai|thik\s*hai|chalega|done|yes\s*,?\s*(place|confirm|proceed|order).*)\s*[!.]*\s*$"
 )
 _AFFIRMATIVE_CONTAINS_RE = re.compile(
-    r"(?i)\b(yes|confirm|place\s+the\s+order|go\s+ahead|proceed|kar\s+do|haan\s+kar\s+do|re-?confirm)\b"
+    r"(?i)\b(yes|confirm|place\s+the\s+order|go\s+ahead|proceed|kar\s+do|kardo|bhej\s+do|manga\s+do|haan\s+kar\s+do|re-?confirm)\b"
 )
 
 
