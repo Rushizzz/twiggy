@@ -24,8 +24,17 @@ def _default_db_path() -> Path:
 
 DB_PATH: Path = _default_db_path()
 
-# In production, always set JWT_SECRET in .env / platform env vars.
-JWT_SECRET: str = os.getenv("JWT_SECRET") or secrets.token_urlsafe(32)
+def _default_jwt_secret() -> str:
+    env_secret = os.getenv("JWT_SECRET", "").strip()
+    if env_secret:
+        return env_secret
+    # Derive a deterministic secret across serverless cold starts if JWT_SECRET wasn't explicitly set
+    seed = os.getenv("GEMINI_API_KEY") or os.getenv("VERCEL_PROJECT_ID") or "twiggy-dev-local-secret"
+    import hashlib
+    return hashlib.sha256(f"twiggy-jwt-v1:{seed}".encode("utf-8")).hexdigest()
+
+
+JWT_SECRET: str = _default_jwt_secret()
 JWT_ALGORITHM = "HS256"
 JWT_TTL_HOURS = int(os.getenv("JWT_TTL_HOURS", "168"))
 

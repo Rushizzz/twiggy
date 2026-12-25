@@ -27,12 +27,23 @@ def _resolve_city_defaults(city: str | None) -> tuple[str, dict[str, Any]]:
 
 def create_access_token(user: dict[str, Any]) -> str:
     now = int(time.time())
-    payload = {
+    payload: dict[str, Any] = {
         "sub": user["id"],
         "email": user["email"],
         "iat": now,
         "exp": now + JWT_TTL_HOURS * 3600,
     }
+    if user.get("is_eval"):
+        payload["eval_profile"] = {
+            "name": user["name"],
+            "city": user["city"],
+            "address": user["address"],
+            "lat": user["lat"],
+            "lng": user["lng"],
+            "diet": user["diet"],
+            "allergens": user["allergens"],
+            "default_budget": user["default_budget"],
+        }
     return jwt.encode(payload, JWT_SECRET, algorithm=JWT_ALGORITHM)
 
 
@@ -44,7 +55,34 @@ def verify_bearer_token(token: str | None) -> dict[str, Any] | None:
         user_id = payload.get("sub")
         if not user_id:
             return None
-        return get_user_by_id(user_id)
+        user = get_user_by_id(user_id)
+        if user is None and isinstance(payload.get("eval_profile"), dict):
+            # Rehydrate eval user across stateless serverless instances
+            prof = payload["eval_profile"]
+            with get_db() as conn:
+                conn.execute(
+                    """
+                    INSERT OR IGNORE INTO users
+                    (id, email, password_hash, name, city, address, lat, lng, diet, allergens_json, default_budget, is_eval, created_at)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
+                    """,
+                    (
+                        user_id,
+                        payload.get("email") or f"{user_id}@eval.twiggy.local",
+                        hash_password(uuid.uuid4().hex),
+                        prof.get("name", "Eval User"),
+                        prof.get("city", "Bengaluru"),
+                        prof.get("address", "Bengaluru"),
+                        float(prof.get("lat", 12.96801)),
+                        float(prof.get("lng", 77.58710)),
+                        prof.get("diet", "veg"),
+                        json.dumps(prof.get("allergens", [])),
+                        int(prof.get("default_budget", 500)),
+                        time.time(),
+                    ),
+                )
+            user = get_user_by_id(user_id)
+        return user
     except jwt.PyJWTError:
         return None
 

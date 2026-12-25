@@ -63,11 +63,35 @@ app.add_middleware(
 )
 
 
+_MCP_FALLBACK_TASK: asyncio.Task[None] | None = None
+_MCP_START_LOCK = asyncio.Lock()
+
+
+async def _ensure_mcp_session_manager() -> None:
+    """Guarantee MCP session manager is running even on serverless adapters that skip ASGI lifespan."""
+    global _MCP_FALLBACK_TASK
+    if getattr(mcp_server.session_manager, "_task_group", None) is not None:
+        return
+    async with _MCP_START_LOCK:
+        if getattr(mcp_server.session_manager, "_task_group", None) is not None:
+            return
+        ready = asyncio.Event()
+
+        async def _runner() -> None:
+            async with mcp_server.session_manager.run():
+                ready.set()
+                await asyncio.Future()
+
+        _MCP_FALLBACK_TASK = asyncio.create_task(_runner())
+        await ready.wait()
+
+
 @app.middleware("http")
 async def mcp_bearer_auth_middleware(request: Request, call_next):
     ensure_initialized()
     path = request.url.path
     if path == "/mcp" or path.startswith("/mcp/"):
+        await _ensure_mcp_session_manager()
         token = auth.extract_bearer_token(request.headers.get("authorization"))
         user = auth.verify_bearer_token(token)
         if not user:

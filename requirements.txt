@@ -8,4 +8,3 @@ mcp>=2.0.0
 google-genai>=1.0.0
 sse-starlette>=2.2.0
 python-multipart>=0.0.18
-pytest>=8.3.0
