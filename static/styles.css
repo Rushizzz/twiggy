@@ -1,0 +1,64 @@
+:root {
+  --twiggy-orange: #fc8019;
+  --twiggy-orange-dark: #e26a07;
+  --twiggy-bg: #f8fafc;
+  --twiggy-ink: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  background: var(--twiggy-bg);
+  color: var(--twiggy-ink);
+}
+
+.custom-scroll::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+.custom-scroll::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+.custom-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.pulse-dot {
+  animation: pulseDot 1.4s infinite ease-in-out;
+}
+
+@keyframes pulseDot {
+  0%, 100% { opacity: 0.35; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}
+
+.voice-active {
+  animation: voiceGlow 1.1s infinite;
+}
+
+@keyframes voiceGlow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(252, 128, 25, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(252, 128, 25, 0); }
+}
+
+.msg-prose p {
+  margin: 0.35rem 0;
+}
+
+.msg-prose ul, .msg-prose ol {
+  margin: 0.35rem 0 0.35rem 1.25rem;
+}
+
+.msg-prose code {
+  background: #f1f5f9;
+  padding: 0.1rem 0.35rem;
+  border-radius: 0.25rem;
+  font-size: 0.85em;
+}

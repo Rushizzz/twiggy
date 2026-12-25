@@ -1,0 +1,380 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Twiggy &amp; Genie — Safe AI Food Ordering</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body class="h-screen flex flex-col overflow-hidden bg-slate-50 text-slate-900">
+
+  <!-- Top Navbar -->
+  <header class="bg-white border-b border-slate-200 px-4 py-2.5 flex items-center justify-between gap-3 shrink-0 z-20">
+    <div class="flex items-center gap-3">
+      <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-orange-500 to-amber-500 text-white font-bold flex items-center justify-center shadow-sm text-lg">
+        T
+      </div>
+      <div>
+        <div class="flex items-center gap-2">
+          <span class="font-bold text-base tracking-tight">Twiggy <span class="text-orange-600">Genie</span></span>
+          <span class="hidden sm:inline-block text-[11px] font-medium px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200">
+            MCP /mcp Live
+          </span>
+        </div>
+        <p id="headerSubtitle" class="text-xs text-slate-500">6 Cities • 120 Restaurants • Guardrail-Verified</p>
+      </div>
+    </div>
+
+    <div class="flex items-center gap-2">
+      <!-- Navigation Tabs -->
+      <nav class="hidden md:flex bg-slate-100 p-1 rounded-xl text-xs font-medium">
+        <button data-tab="chat" class="tab-btn px-3 py-1.5 rounded-lg bg-white shadow-sm text-slate-900">Genie Chat</button>
+        <button data-tab="browse" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Restaurants</button>
+        <button data-tab="orders" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">
+          Orders <span id="activeOrdersBadge" class="hidden ml-1 px-1.5 py-0.2 bg-orange-500 text-white rounded-full text-[10px]">0</span>
+        </button>
+        <button data-tab="group" class="tab-btn px-3 py-1.5 rounded-lg text-slate-600 hover:text-slate-900">Group Order</button>
+      </nav>
+
+      <button id="mcpInfoBtn" class="hidden sm:inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 hover:bg-slate-50" title="Copy MCP Bearer Token &amp; URL">
+        <span>MCP Token</span>
+      </button>
+
+      <button id="profileBtn" class="hidden items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-xl bg-slate-100 hover:bg-slate-200 transition">
+        <span id="profileChipText">Profile</span>
+      </button>
+
+      <button id="authOpenBtn" class="text-xs font-semibold px-3.5 py-1.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white shadow-sm transition">
+        Sign In
+      </button>
+    </div>
+  </header>
+
+  <!-- Mobile Tabs -->
+  <div class="md:hidden flex bg-white border-b border-slate-200 px-2 py-1.5 gap-1 text-xs font-medium shrink-0">
+    <button data-tab="chat" class="tab-btn flex-1 py-1.5 rounded-lg bg-orange-50 text-orange-700">Genie</button>
+    <button data-tab="browse" class="tab-btn flex-1 py-1.5 rounded-lg text-slate-600">Menu</button>
+    <button data-tab="orders" class="tab-btn flex-1 py-1.5 rounded-lg text-slate-600">Orders</button>
+    <button data-tab="group" class="tab-btn flex-1 py-1.5 rounded-lg text-slate-600">Group</button>
+  </div>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 flex overflow-hidden">
+
+    <!-- Left / Center Primary Pane -->
+    <section class="flex-1 flex flex-col overflow-hidden min-w-0">
+
+      <!-- TAB: GENIE CHAT -->
+      <div id="tab-chat" class="tab-panel flex-1 flex flex-col overflow-hidden">
+        <!-- Context & Safety Banner -->
+        <div id="contextBanner" class="bg-gradient-to-r from-orange-50 via-amber-50 to-white border-b border-orange-100 px-4 py-2 flex flex-wrap items-center justify-between gap-2 text-xs shrink-0">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span id="dietPill" class="px-2 py-0.5 rounded-full bg-white border border-orange-200 font-semibold text-orange-700">Diet: veg</span>
+            <span id="allergenPill" class="px-2 py-0.5 rounded-full bg-white border border-rose-200 text-rose-700">Allergens: None</span>
+            <span id="mealContextPill" class="px-2 py-0.5 rounded-full bg-white border border-slate-200 text-slate-600">Meal Time</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <label class="flex items-center gap-1.5 cursor-pointer text-slate-600 select-none">
+              <input id="ttsToggle" type="checkbox" class="accent-orange-500 rounded" />
+              <span>Voice Reply</span>
+            </label>
+            <button id="newChatBtn" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium">
+              + New Chat
+            </button>
+          </div>
+        </div>
+
+        <!-- Chat Messages -->
+        <div id="chatMessages" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Quick Prompts -->
+        <div id="quickChips" class="px-4 pb-2 flex gap-2 overflow-x-auto custom-scroll shrink-0">
+          <!-- Populated dynamically -->
+        </div>
+
+        <!-- Chat Composer -->
+        <form id="chatForm" class="bg-white border-t border-slate-200 p-3 flex items-center gap-2 shrink-0">
+          <button id="voiceBtn" type="button" title="Speak your order (Voice Input)" class="w-10 h-10 rounded-xl border border-slate-200 flex items-center justify-center text-slate-600 hover:bg-orange-50 hover:text-orange-600 transition shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+              <line x1="12" y1="19" x2="12" y2="23"/>
+              <line x1="8" y1="23" x2="16" y2="23"/>
+            </svg>
+          </button>
+          <input
+            id="chatInput"
+            type="text"
+            autocomplete="off"
+            placeholder="Ask Genie: e.g. 'spicy veg under ₹300 in 30 mins, no peanuts' or Hinglish..."
+            class="flex-1 bg-slate-100 focus:bg-white border border-transparent focus:border-orange-400 rounded-xl px-4 py-2.5 text-sm outline-none transition"
+          />
+          <button id="sendBtn" type="submit" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 disabled:opacity-50 text-white text-sm font-semibold shadow-sm transition shrink-0">
+            Send
+          </button>
+        </form>
+      </div>
+
+      <!-- TAB: BROWSE RESTAURANTS -->
+      <div id="tab-browse" class="tab-panel hidden flex-1 flex flex-col overflow-hidden">
+        <div class="bg-white border-b border-slate-200 p-3 flex flex-wrap gap-2 items-center shrink-0">
+          <input id="browseQuery" type="text" placeholder="Search dish, restaurant, or cuisine..." class="flex-1 min-w-[180px] bg-slate-100 rounded-xl px-3 py-2 text-sm outline-none focus:ring-2 focus:ring-orange-300" />
+          <select id="browseCity" class="bg-slate-100 rounded-xl px-3 py-2 text-sm outline-none">
+            <option value="">My City</option>
+            <option>Bengaluru</option>
+            <option>Mumbai</option>
+            <option>Delhi</option>
+            <option>Hyderabad</option>
+            <option>Chennai</option>
+            <option>Pune</option>
+          </select>
+          <input id="browseMaxPrice" type="number" placeholder="Max ₹" class="w-24 bg-slate-100 rounded-xl px-3 py-2 text-sm outline-none" />
+          <input id="browseMaxEta" type="number" placeholder="Max ETA m" class="w-28 bg-slate-100 rounded-xl px-3 py-2 text-sm outline-none" />
+          <label class="flex items-center gap-1.5 text-xs text-slate-600 px-2">
+            <input id="browseIncludeClosed" type="checkbox" class="accent-orange-500" /> Include Closed
+          </label>
+          <button id="browseSearchBtn" class="px-4 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold">Search</button>
+        </div>
+        <div id="browseResults" class="flex-1 overflow-y-auto custom-scroll p-4 grid grid-cols-1 lg:grid-cols-2 gap-4 content-start"></div>
+      </div>
+
+      <!-- TAB: ORDERS & LIVE TRACKER -->
+      <div id="tab-orders" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-base font-bold">Your Orders &amp; Live Tracker</h2>
+          <button id="refreshOrdersBtn" class="text-xs px-3 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50">Refresh</button>
+        </div>
+        <div id="ordersList" class="space-y-4"></div>
+      </div>
+
+      <!-- TAB: GROUP ORDER -->
+      <div id="tab-group" class="tab-panel hidden flex-1 overflow-y-auto custom-scroll p-4 space-y-4">
+        <div class="max-w-2xl mx-auto bg-white border border-slate-200 rounded-2xl p-5 space-y-4 shadow-sm">
+          <div>
+            <h2 class="text-base font-bold">Group Order (Shared Link)</h2>
+            <p class="text-xs text-slate-500">Create a shared group link so friends can add dishes from an open restaurant (enforcing host diet &amp; allergen guardrails).</p>
+          </div>
+          <div class="grid sm:grid-cols-2 gap-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="text-xs font-semibold text-slate-700">Start New Group Order</div>
+              <input id="groupCreateRestId" type="text" placeholder="Restaurant ID (e.g. R001)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm" />
+              <input id="groupCreateTitle" type="text" placeholder="Title (e.g. Team Lunch)" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm" />
+              <button id="groupCreateBtn" class="w-full py-2 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-semibold">Create Shareable Link</button>
+            </div>
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200 space-y-2">
+              <div class="text-xs font-semibold text-slate-700">Join Existing Group Code</div>
+              <input id="groupJoinCode" type="text" placeholder="Enter 6-char code" class="w-full bg-white border border-slate-200 rounded-lg px-3 py-1.5 text-sm uppercase" />
+              <button id="groupJoinBtn" class="w-full py-2 rounded-lg bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold">Load Group Order</button>
+            </div>
+          </div>
+          <div id="groupOrderContainer" class="hidden border-t border-slate-200 pt-4 space-y-3"></div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- Right Live Cart & Active Order Sidebar -->
+    <aside class="hidden lg:flex w-88 xl:w-96 bg-white border-l border-slate-200 flex-col shrink-0">
+      <div class="px-4 py-3 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h2 class="font-bold text-sm">Live Cart</h2>
+          <p id="cartRestSubtitle" class="text-xs text-slate-500">Cart is empty</p>
+        </div>
+        <button id="clearCartBtn" class="hidden text-xs text-rose-600 hover:underline">Clear</button>
+      </div>
+
+      <div id="cartItemsContainer" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-3">
+        <div class="text-center py-10 text-slate-400 text-xs">
+          Ask Genie to add dishes, or browse restaurants to build your cart.
+        </div>
+      </div>
+
+      <!-- Active Order Mini Live Card -->
+      <div id="liveOrderMiniCard" class="hidden border-t border-slate-200 bg-emerald-50/70 p-3 space-y-1.5"></div>
+
+      <div id="cartFooter" class="hidden border-t border-slate-200 p-4 space-y-3 bg-slate-50">
+        <div class="space-y-1 text-xs">
+          <div class="flex justify-between text-slate-600"><span>Subtotal</span><span id="cartSubtotal">₹0</span></div>
+          <div class="flex justify-between text-slate-600"><span>Delivery &amp; Taxes</span><span class="text-emerald-600 font-medium">FREE</span></div>
+          <div class="flex justify-between font-bold text-sm text-slate-900 pt-1 border-t border-slate-200">
+            <span>Total</span><span id="cartTotal">₹0</span>
+          </div>
+          <div id="cartEtaRow" class="text-[11px] text-slate-500"></div>
+        </div>
+        <div id="cartWarningBox" class="hidden text-[11px] p-2 rounded-lg bg-amber-50 border border-amber-200 text-amber-800"></div>
+        <button id="previewOrderBtn" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-semibold shadow-sm transition">
+          Preview &amp; Confirm Order
+        </button>
+      </div>
+    </aside>
+
+  </main>
+
+  <!-- Menu Modal -->
+  <div id="menuModal" class="hidden fixed inset-0 bg-slate-900/50 backdrop-blur-xs z-40 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] flex flex-col overflow-hidden shadow-xl">
+      <div class="p-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 id="menuModalTitle" class="font-bold text-base">Restaurant Menu</h3>
+          <p id="menuModalMeta" class="text-xs text-slate-500"></p>
+        </div>
+        <button id="closeMenuModal" class="px-2.5 py-1 rounded-lg hover:bg-slate-100 text-sm">✕</button>
+      </div>
+      <div id="menuModalBody" class="flex-1 overflow-y-auto custom-scroll p-4 space-y-2.5"></div>
+    </div>
+  </div>
+
+  <!-- Auth Modal -->
+  <div id="authModal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-xs z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl max-h-[92vh] overflow-y-auto custom-scroll">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-lg">Welcome to Twiggy Genie</h3>
+        <button id="closeAuthModal" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+
+      <!-- Quick Demo Logins -->
+      <div class="bg-orange-50 border border-orange-200 rounded-xl p-3 space-y-2">
+        <div class="text-xs font-semibold text-orange-800">1-Click Test Logins (Incognito Ready)</div>
+        <div class="grid gap-1.5">
+          <button data-demo-email="asha@twiggy.in" class="demo-login-btn text-left text-xs px-3 py-2 rounded-lg bg-white border border-orange-200 hover:bg-orange-100 transition">
+            <b>Asha (Bengaluru)</b> — Veg, No Peanut, Budget ₹500
+          </button>
+          <button data-demo-email="rohan@twiggy.in" class="demo-login-btn text-left text-xs px-3 py-2 rounded-lg bg-white border border-orange-200 hover:bg-orange-100 transition">
+            <b>Rohan (Mumbai)</b> — Non-Veg, No Allergens, Budget ₹800
+          </button>
+          <button data-demo-email="meera@twiggy.in" class="demo-login-btn text-left text-xs px-3 py-2 rounded-lg bg-white border border-orange-200 hover:bg-orange-100 transition">
+            <b>Meera (Delhi)</b> — Jain, No Gluten, Budget ₹600
+          </button>
+        </div>
+      </div>
+
+      <div class="flex border-b border-slate-200 text-xs font-semibold">
+        <button id="showLoginTab" class="flex-1 py-2 border-b-2 border-orange-500 text-orange-600">Sign In</button>
+        <button id="showSignupTab" class="flex-1 py-2 border-b-2 border-transparent text-slate-500">Create Account</button>
+      </div>
+
+      <form id="loginForm" class="space-y-3">
+        <input id="loginEmail" type="email" required placeholder="Email" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <input id="loginPassword" type="password" required placeholder="Password" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <div id="loginError" class="hidden text-xs text-rose-600"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">Sign In</button>
+      </form>
+
+      <form id="signupForm" class="hidden space-y-2.5">
+        <input id="signupName" type="text" required placeholder="Full Name" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <input id="signupEmail" type="email" required placeholder="Email" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <input id="signupPassword" type="password" required minlength="6" placeholder="Password (min 6 chars)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <div class="grid grid-cols-2 gap-2">
+          <select id="signupCity" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
+            <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+            <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+          </select>
+          <select id="signupDiet" class="border border-slate-200 rounded-xl px-3 py-2 text-sm">
+            <option value="veg">Veg</option><option value="jain">Jain</option>
+            <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-Veg</option>
+          </select>
+        </div>
+        <input id="signupAddress" type="text" placeholder="Delivery Address (optional)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <input id="signupAllergens" type="text" placeholder="Allergens (comma-separated, e.g. peanut, dairy)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <input id="signupBudget" type="number" value="500" placeholder="Default Budget (₹)" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm" />
+        <div id="signupError" class="hidden text-xs text-rose-600"></div>
+        <button type="submit" class="w-full py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold text-sm">Create Account</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Modal -->
+  <div id="profileModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Your Profile &amp; Safety Preferences</h3>
+        <button id="closeProfileModal" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <form id="profileForm" class="space-y-3 text-sm">
+        <div>
+          <label class="text-xs font-medium text-slate-600">City</label>
+          <select id="profCity" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2">
+            <option>Bengaluru</option><option>Mumbai</option><option>Delhi</option>
+            <option>Hyderabad</option><option>Chennai</option><option>Pune</option>
+          </select>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600">Delivery Address</label>
+          <input id="profAddress" type="text" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2" />
+        </div>
+        <div class="grid grid-cols-2 gap-2">
+          <div>
+            <label class="text-xs font-medium text-slate-600">Diet</label>
+            <select id="profDiet" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2">
+              <option value="veg">Veg</option><option value="jain">Jain</option>
+              <option value="eggetarian">Eggetarian</option><option value="nonveg">Non-Veg</option>
+            </select>
+          </div>
+          <div>
+            <label class="text-xs font-medium text-slate-600">Default Budget (₹)</label>
+            <input id="profBudget" type="number" class="w-full mt-1 border border-slate-200 rounded-xl px-3 py-2" />
+          </div>
+        </div>
+        <div>
+          <label class="text-xs font-medium text-slate-600 block mb-1">Allergens (Blocked in Code)</label>
+          <div id="profAllergensGrid" class="grid grid-cols-2 gap-1.5 text-xs">
+            <!-- checkboxes -->
+          </div>
+        </div>
+        <div class="flex gap-2 pt-2">
+          <button type="submit" class="flex-1 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-semibold">Save Profile</button>
+          <button id="logoutBtn" type="button" class="px-4 py-2.5 rounded-xl border border-slate-200 hover:bg-slate-100 text-slate-700 font-medium">Sign Out</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Confirmation Preview Modal (for Cart sidebar Checkout) -->
+  <div id="confirmModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Order Preview &amp; Confirmation</h3>
+        <button id="closeConfirmModal" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <div id="confirmModalBody" class="space-y-3 text-xs"></div>
+      <div id="highValueCheckWrap" class="hidden p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+        <label class="flex items-start gap-2 cursor-pointer">
+          <input id="highValueCheckbox" type="checkbox" class="mt-0.5 accent-orange-600" />
+          <span><b>High-Value Re-Confirmation:</b> This order exceeds ₹2,000. Check to confirm placing it.</span>
+        </label>
+      </div>
+      <div class="flex gap-2">
+        <button id="confirmPlaceOrderBtn" class="flex-1 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm">Place Order</button>
+        <button id="cancelConfirmModal" class="px-4 py-2.5 rounded-xl border border-slate-200 text-sm">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast / MCP Info Modal -->
+  <div id="mcpModal" class="hidden fixed inset-0 bg-slate-900/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-lg w-full p-6 space-y-3 shadow-2xl">
+      <div class="flex items-center justify-between">
+        <h3 class="font-bold text-base">Connect Any MCP Client</h3>
+        <button id="closeMcpModal" class="text-slate-400 hover:text-slate-700">✕</button>
+      </div>
+      <p class="text-xs text-slate-600">Use this Streamable HTTP endpoint and Bearer token in Claude Desktop, Cursor, or MCP Inspector:</p>
+      <div class="space-y-2 text-xs">
+        <div>
+          <span class="font-semibold">Endpoint URL:</span>
+          <code id="mcpUrlText" class="block mt-1 p-2 bg-slate-100 rounded-lg break-all"></code>
+        </div>
+        <div>
+          <span class="font-semibold">Bearer Token:</span>
+          <code id="mcpTokenText" class="block mt-1 p-2 bg-slate-100 rounded-lg break-all max-h-24 overflow-y-auto"></code>
+        </div>
+      </div>
+      <button id="copyMcpTokenBtn" class="w-full py-2 rounded-xl bg-slate-900 text-white text-xs font-semibold">Copy Bearer Token</button>
+    </div>
+  </div>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
