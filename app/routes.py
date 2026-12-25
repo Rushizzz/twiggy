@@ -391,7 +391,8 @@ def _load_or_create_session(user_id: str, session_id: str | None) -> tuple[str, 
             ).fetchone()
             if row:
                 return row["id"], json.loads(row["history_json"])
-        sid = session_id or f"chat_{uuid.uuid4().hex[:10]}"
+        # Always mint a fresh session_id if none was provided or if it belongs to another user.
+        sid = f"chat_{uuid.uuid4().hex[:10]}"
         conn.execute(
             "INSERT INTO chat_sessions (id, user_id, title, history_json, created_at, updated_at) VALUES (?, ?, ?, '[]', ?, ?)",
             (sid, user_id, "Genie Chat", now, now),

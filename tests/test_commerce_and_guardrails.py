@@ -157,3 +157,16 @@ def test_prompt_injection_sanitizer_strips_payloads():
     )
     assert flagged2 is True
     assert "221b baker street" not in clean2.lower()
+
+
+def test_chat_session_isolation_across_users():
+    from app.routes import _load_or_create_session
+
+    u1, _ = auth.create_eval_user_and_token(diet="veg", allergens=[], city="Bengaluru", budget=500)
+    u2, _ = auth.create_eval_user_and_token(diet="nonveg", allergens=[], city="Mumbai", budget=500)
+
+    sid1, _ = _load_or_create_session(u1["id"], None)
+    # Passing u1's session_id while authenticated as u2 must mint a fresh session without IntegrityError
+    sid2, hist2 = _load_or_create_session(u2["id"], sid1)
+    assert sid2 != sid1
+    assert hist2 == []

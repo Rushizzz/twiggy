@@ -152,6 +152,8 @@ async function doLogin(email, password) {
     body: JSON.stringify({ email, password }),
   });
   state.token = data.token;
+  state.sessionId = "";
+  localStorage.removeItem("twiggy_session_id");
   localStorage.setItem("twiggy_token", state.token);
   $("authModal").classList.add("hidden");
   await loadMe();
@@ -201,6 +203,8 @@ $("signupForm").addEventListener("submit", async (e) => {
       }),
     });
     state.token = data.token;
+    state.sessionId = "";
+    localStorage.removeItem("twiggy_session_id");
     localStorage.setItem("twiggy_token", state.token);
     $("authModal").classList.add("hidden");
     await loadMe();
