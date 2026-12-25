@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import contextvars
-from typing import Any, Literal, Optional
+from typing import Annotated, Any, Literal, Optional
 
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
@@ -44,20 +44,20 @@ def _run_tool(fn: Any, *args: Any, **kwargs: Any) -> dict[str, Any]:
 
 @mcp_server.tool()
 def search_restaurants(
-    query: Optional[str] = Field(default=None, description="Dish name, cuisine, or restaurant name query."),
-    city: Optional[str] = Field(
-        default=None,
-        description="City filter (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune). Defaults to user profile city.",
-    ),
-    cuisine: Optional[str] = Field(default=None, description="Cuisine filter (e.g. South Indian, Biryani, Chinese, Desserts)."),
-    veg_only: Optional[bool] = Field(default=None, description="If true, require strictly vegetarian dishes."),
-    max_price: Optional[int] = Field(default=None, description="Maximum dish price in INR."),
-    min_rating: Optional[float] = Field(default=None, description="Minimum restaurant rating (1.0 - 5.0)."),
-    max_eta_minutes: Optional[int] = Field(default=None, description="Maximum delivery ETA in minutes (prep + travel)."),
-    min_spice_level: Optional[int] = Field(default=None, description="Minimum spice level (0 to 5). Use >=3 for spicy."),
-    max_spice_level: Optional[int] = Field(default=None, description="Maximum spice level (0 to 5). Use <=2 for mild/light."),
-    include_closed: bool = Field(default=False, description="Include closed restaurants in search results."),
-    limit: int = Field(default=10, ge=1, le=30, description="Max number of restaurants to return."),
+    query: Annotated[Optional[str], Field(description="Dish name, cuisine, or restaurant name query.")] = None,
+    city: Annotated[
+        Optional[str],
+        Field(description="City filter (Bengaluru, Mumbai, Delhi, Hyderabad, Chennai, Pune). Defaults to user profile city."),
+    ] = None,
+    cuisine: Annotated[Optional[str], Field(description="Cuisine filter (e.g. South Indian, Biryani, Chinese, Desserts).")] = None,
+    veg_only: Annotated[Optional[bool], Field(description="If true, require strictly vegetarian dishes.")] = None,
+    max_price: Annotated[Optional[int], Field(description="Maximum dish price in INR.")] = None,
+    min_rating: Annotated[Optional[float], Field(description="Minimum restaurant rating (1.0 - 5.0).")] = None,
+    max_eta_minutes: Annotated[Optional[int], Field(description="Maximum delivery ETA in minutes (prep + travel).")] = None,
+    min_spice_level: Annotated[Optional[int], Field(description="Minimum spice level (0 to 5). Use >=3 for spicy.")] = None,
+    max_spice_level: Annotated[Optional[int], Field(description="Maximum spice level (0 to 5). Use <=2 for mild/light.")] = None,
+    include_closed: Annotated[bool, Field(description="Include closed restaurants in search results.")] = False,
+    limit: Annotated[int, Field(ge=1, le=30, description="Max number of restaurants to return.")] = 10,
 ) -> dict[str, Any]:
     """Search Twiggy restaurants & safe dishes matching filters and user's diet/allergen profile."""
     user = _require_user()
@@ -80,12 +80,12 @@ def search_restaurants(
 
 @mcp_server.tool()
 def get_menu(
-    restaurant_id: str = Field(description="Restaurant ID (e.g. R001)."),
-    query: Optional[str] = Field(default=None, description="Filter dishes by name substring."),
-    max_price: Optional[int] = Field(default=None, description="Maximum dish price in INR."),
-    min_spice_level: Optional[int] = Field(default=None, description="Minimum spice level (0 to 5)."),
-    max_spice_level: Optional[int] = Field(default=None, description="Maximum spice level (0 to 5)."),
-    safe_only: bool = Field(default=False, description="If true, return only dishes compatible with user's diet and allergens."),
+    restaurant_id: Annotated[str, Field(description="Restaurant ID (e.g. R001).")],
+    query: Annotated[Optional[str], Field(description="Filter dishes by name substring.")] = None,
+    max_price: Annotated[Optional[int], Field(description="Maximum dish price in INR.")] = None,
+    min_spice_level: Annotated[Optional[int], Field(description="Minimum spice level (0 to 5).")] = None,
+    max_spice_level: Annotated[Optional[int], Field(description="Maximum spice level (0 to 5).")] = None,
+    safe_only: Annotated[bool, Field(description="If true, return only dishes compatible with user's diet and allergens.")] = False,
 ) -> dict[str, Any]:
     """Get a restaurant's details, live ETA, and menu dishes with diet/allergen compatibility flags."""
     user = _require_user()
@@ -103,10 +103,10 @@ def get_menu(
 
 @mcp_server.tool()
 def add_to_cart(
-    dish_id: str = Field(description="Dish ID to add or modify (e.g. D0001)."),
-    quantity: int = Field(default=1, ge=0, le=50, description="Quantity (1-50 for add; 0-50 for mode='set', where 0 removes item)."),
-    replace_cart: bool = Field(default=False, description="If true, clears existing items from another restaurant before adding."),
-    mode: Literal["add", "set"] = Field(default="add", description="'add' increments quantity; 'set' sets exact quantity (0 removes item)."),
+    dish_id: Annotated[str, Field(description="Dish ID to add or modify (e.g. D0001).")],
+    quantity: Annotated[int, Field(ge=0, le=50, description="Quantity (1-50 for add; 0-50 for mode='set', where 0 removes item).")] = 1,
+    replace_cart: Annotated[bool, Field(description="If true, clears existing items from another restaurant before adding.")] = False,
+    mode: Annotated[Literal["add", "set"], Field(description="'add' increments quantity; 'set' sets exact quantity (0 removes item).")] = "add",
 ) -> dict[str, Any]:
     """Add or update a dish in the user's cart. Enforces diet, allergen, and open-restaurant guardrails in code."""
     user = _require_user()
@@ -129,7 +129,7 @@ def view_cart() -> dict[str, Any]:
 
 @mcp_server.tool()
 def preview_order(
-    delivery_address: Optional[str] = Field(default=None, description="Optional delivery address override (defaults to profile address)."),
+    delivery_address: Annotated[Optional[str], Field(description="Optional delivery address override (defaults to profile address).")] = None,
 ) -> dict[str, Any]:
     """Preview the current cart and mint a short-lived, single-use confirmation_id required by place_order."""
     user = _require_user()
@@ -138,11 +138,11 @@ def preview_order(
 
 @mcp_server.tool()
 def place_order(
-    confirmation_id: str = Field(description="Valid, unexpired confirmation_id returned by preview_order."),
-    high_value_confirmed: bool = Field(
-        default=False,
-        description="Must be true ONLY after the user explicitly re-confirms an order above ₹2,000.",
-    ),
+    confirmation_id: Annotated[str, Field(description="Valid, unexpired confirmation_id returned by preview_order.")],
+    high_value_confirmed: Annotated[
+        bool,
+        Field(description="Must be true ONLY after the user explicitly re-confirms an order above ₹2,000."),
+    ] = False,
 ) -> dict[str, Any]:
     """Place an order using a valid confirmation_id from preview_order. Enforces high-value (>₹2,000) re-confirmation."""
     user = _require_user()
@@ -156,7 +156,7 @@ def place_order(
 
 @mcp_server.tool()
 def track_order(
-    order_id: str = Field(description="Order ID (e.g. ORD-XXXXXXXX)."),
+    order_id: Annotated[str, Field(description="Order ID (e.g. ORD-XXXXXXXX).")],
 ) -> dict[str, Any]:
     """Track an order's live status across PLACED -> ACCEPTED -> PREPARING -> OUT_FOR_DELIVERY -> DELIVERED."""
     user = _require_user()
@@ -165,8 +165,8 @@ def track_order(
 
 @mcp_server.tool()
 def cancel_order(
-    order_id: str = Field(description="Order ID to cancel."),
-    reason: Optional[str] = Field(default=None, description="Optional cancellation reason."),
+    order_id: Annotated[str, Field(description="Order ID to cancel.")],
+    reason: Annotated[Optional[str], Field(description="Optional cancellation reason.")] = None,
 ) -> dict[str, Any]:
     """Cancel an active order if it has not yet gone OUT_FOR_DELIVERY or DELIVERED."""
     user = _require_user()

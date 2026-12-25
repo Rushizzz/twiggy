@@ -177,14 +177,22 @@ def search_restaurants(
             continue
 
         dist_km, travel_min = compute_travel_minutes(user, rest)
-        rest_name_match = bool(q and (q in rest["name"].lower() or q in rest["cuisine"].lower() or q in rest["id"].lower()))
+        q_tokens = [tok for tok in q.split() if tok]
+        rest_hay = f"{rest['name']} {rest['cuisine']} {rest['id']}".lower()
+        rest_name_match = bool(q and (q in rest_hay or (q_tokens and all(t in rest_hay for t in q_tokens))))
         rest_dishes = dishes_by_rest.get(rest["id"], [])
 
         safe_matching_dishes: list[dict[str, Any]] = []
         unsafe_query_hits = 0
 
         for d in rest_dishes:
-            dish_q_match = (not q) or rest_name_match or (q in d["name"].lower())
+            dish_hay = f"{d['name']} {rest['name']} {rest['cuisine']}".lower()
+            dish_q_match = (
+                (not q)
+                or rest_name_match
+                or (q in d["name"].lower())
+                or (q_tokens and all(t in dish_hay for t in q_tokens))
+            )
             if not dish_q_match:
                 continue
 
