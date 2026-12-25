@@ -153,6 +153,14 @@ def _history_to_gemini_contents(history: list[dict[str, Any]], user_message: str
     return contents
 
 
+def _parse_retry_delay_seconds(err_str: str, attempt: int) -> float:
+    """Respect API-provided retryDelay (e.g. '59s') on 429/503, else exponential backoff."""
+    m = re.search(r"retryDelay[\"']?\s*[:=]\s*[\"']?(\d+(?:\.\d+)?)s", err_str)
+    if m:
+        return min(65.0, max(2.0, float(m.group(1)) + 1.5))
+    return min(30.0, 2.5 * (2 ** attempt))
+
+
 def _chunk_text(text: str, size: int = 24) -> list[str]:
     return [text[i : i + size] for i in range(0, len(text), size)] or [""]
 
@@ -253,7 +261,7 @@ async def run_agent_turn_stream(
                         last_err = exc
                         err_str = str(exc)
                         if any(code in err_str for code in ("503", "429", "404", "UNAVAILABLE", "RESOURCE_EXHAUSTED", "NOT_FOUND")):
-                            await asyncio.sleep(2.0 * (attempt + 1))
+                            await asyncio.sleep(_parse_retry_delay_seconds(err_str, attempt))
                             continue
                         raise
                 if resp is None and last_err is not None:
