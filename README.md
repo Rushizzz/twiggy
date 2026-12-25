@@ -1,5 +1,9 @@
 # Twiggy & Genie — AI Food Delivery Commerce + Streamable HTTP MCP Platform
 
+- **Live App (Incognito Ready):** https://twiggy-omega.vercel.app
+- **Live MCP Endpoint (Streamable HTTP):** `https://twiggy-omega.vercel.app/mcp`
+- **GitHub Repo:** https://github.com/Rushizzz/twiggy
+
 Twiggy is a 6-city food delivery commerce backend, authenticated **Streamable HTTP MCP server** (`/mcp`), and **Genie** AI ordering web app built with **FastAPI**, the **Official MCP Python SDK (`mcp`)**, **Google Gemini**, and **SQLite**.
 
 ---
