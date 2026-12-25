@@ -1,0 +1,35 @@
+# Secrets & local env
+.env
+.env.*
+!.env.example
+
+# Databases & runtime artifacts
+*.db
+*.sqlite
+*.sqlite3
+data/*.db
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+.venv/
+venv/
+*.egg-info/
+dist/
+build/
+
+# Eval outputs (we keep summary in README, ignore raw temp dumps if any)
+evals/*.tmp.json
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Raw downloaded archive (clean dataset lives in data/)
+1797832421911-twiggy_genie_v1.zip
+1797832421911-twiggy_genie_v1/
+
