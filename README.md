@@ -8,6 +8,16 @@ Twiggy is a 6-city food delivery commerce backend, authenticated **Streamable HT
 
 ---
 
+## Screenshots
+
+### Genie Streaming Chat, Expanded MCP Tool Trace & Live Cart
+![Genie Chat, MCP Tool Trace, and Live Cart](docs/screenshots/genie-chat-cart.png)
+
+### Live 5-Stage Order Tracker & History
+![Live Order Tracker](docs/screenshots/live-order-tracker.png)
+
+---
+
 ## Feature Status
 
 | Requirement | Status | Implementation Highlights |
